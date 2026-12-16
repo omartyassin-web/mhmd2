@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.sadraldeen.lab'
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.sadraldeen.lab"
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(String.valueOf(project.findProperty('VERSION_CODE') ?: '1'))
+        versionName String.valueOf(project.findProperty('VERSION_NAME') ?: '1.0')
+        buildConfigField "String", "SITE_URL", "\"${project.findProperty('SITE_URL') ?: ''}\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        // مفتاح توقيع ثابت حتى يتثبت كل إصدار جديد فوق القديم
+        lab {
+            storeFile file('../keystore/lab.jks')
+            storePassword 'sadraldeen2026'
+            keyAlias 'lab'
+            keyPassword 'sadraldeen2026'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.lab
+        }
+        debug { signingConfig signingConfigs.lab }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
