@@ -42,7 +42,7 @@
 <main class="shell" id="home">
  <header class="hero">
   <div class="hero-copy"><div class="eyebrow">مختبر الرياضيات التفاعلي</div><h1>الأستاذ <span>محمد صدر الدين</span></h1><p class="sub">الرياضيات للسادس العلمي</p></div>
-  <div class="hero-media"><img src="portrait.webp" alt="الأستاذ محمد صدر الدين أمام خلفية رياضية" id="teacherPhoto" fetchpriority="high"></div>
+  <div class="hero-media"><img src="portrait.webp?v=__VERSION__" alt="الأستاذ محمد صدر الدين أمام خلفية رياضية" id="teacherPhoto" fetchpriority="high"></div>
  </header>
  <div class="chapter-head"><h2>اختر الفصل</h2><p>المختبرات التفاعلية</p></div>
  <nav class="chapters" aria-label="فصول المختبر">
@@ -55,7 +55,6 @@
  <header class="lab-bar"><a href="#" id="homeLink">↩ العودة للفصول</a><strong id="labTitle"></strong></header>
  <div id="frameSlot" style="flex:1;min-height:0;display:flex"></div>
 </section>
-<div id="updbar" style="display:none;position:fixed;top:0;left:0;right:0;z-index:99999;background:#f5b041;color:#0e1838;font:700 15px Rubik,system-ui,sans-serif;text-align:center;padding:10px 12px;direction:rtl;box-shadow:0 2px 10px rgba(0,0,0,.3)"></div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
@@ -63,9 +62,51 @@ const $=id=>document.getElementById(id);
 function icon(id,mesh){const c=$(id),x=c.getContext('2d');if(!x)return;x.clearRect(0,0,220,220);x.lineJoin='round';x.lineCap='round';x.strokeStyle=mesh?'#c5b4ff':'#6ce1ee';x.lineWidth=6;const line=(a,b)=>{x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();};if(!mesh){x.strokeStyle='#55758b';x.lineWidth=3;line([30,160],[192,160]);line([61,193],[61,26]);x.strokeStyle='#6ce1ee';x.lineWidth=6;x.beginPath();x.moveTo(31,143);x.bezierCurveTo(82,195,99,20,186,55);x.stroke();x.strokeStyle='#ffd98a';x.lineWidth=4;line([85,163],[166,37]);x.fillStyle='#ffe5a2';x.beginPath();x.arc(127,101,8,0,Math.PI*2);x.fill();}else{const a=[110,30],b=[185,71],c=[185,149],d=[110,192],e=[35,149],f=[35,71],m=[110,108];x.fillStyle='#6756a94b';x.beginPath();[a,b,m,f].forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.fill();x.fillStyle='#8066df42';x.beginPath();[m,b,c,d].forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.fill();x.strokeStyle='#c5b4ff';x.lineWidth=5;[[a,b],[b,c],[c,d],[d,e],[e,f],[f,a],[f,m],[m,b],[m,d]].forEach(([u,v])=>line(u,v));x.strokeStyle='#8ee4f1';x.setLineDash([10,7]);x.lineWidth=3;line(a,d);line(e,b);x.setLineDash([]);}}
 icon('iconCalc',false);icon('iconGeo',true);
 const labs={'#chapter3':{src:'chapter3.html',text:'الفصل الثالث'},'#chapter6':{src:'chapter6.html',text:'مختبر الفصل السادس — الهندسة الفضائية'}};let open=null;
-function route(){const lab=labs[location.hash];if(lab===open)return;open=lab||null;$('frameSlot').textContent='';$('home').hidden=!!lab;$('labView').hidden=!lab;if(lab){$('labTitle').textContent=lab.text;const f=document.createElement('iframe');f.src=lab.src;f.title=lab.text;f.allowFullscreen=true;$('frameSlot').appendChild(f);}}
+function route(){const lab=labs[location.hash];if(lab===open)return;open=lab||null;$('frameSlot').textContent='';$('home').hidden=!!lab;$('labView').hidden=!lab;if(lab){$('labTitle').textContent=lab.text;const f=document.createElement('iframe');const revision='__VERSION__';f.src=lab.src+(/^\d+$/.test(revision)?'?v='+encodeURIComponent(revision):'');f.title=lab.text;f.allowFullscreen=true;$('frameSlot').appendChild(f);}}
 window.addEventListener('hashchange',route);$('homeLink').addEventListener('click',e=>{e.preventDefault();history.replaceState(null,'',location.pathname+location.search);route();});route();
 })();
 </script>
-<script>(function(){var VERSION='__VERSION__';if(/^__/.test(VERSION))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){if(+v.version>+VERSION&&v.apk){var u=document.getElementById('updbar');u.innerHTML='يتوفر إصدار جديد من التطبيق — <a href="'+v.apk+'" target="_blank" style="color:#0e1838;text-decoration:underline">تحميل</a> <span id="updx" style="margin-right:14px;cursor:pointer">✕</span>';u.style.display='block';document.getElementById('updx').onclick=function(){u.style.display='none'};}}).catch(function(){});})();</script>
+<script>
+(function(){
+  'use strict';
+  const BUILD = Number('__VERSION__');
+  if (!Number.isSafeInteger(BUILD) || BUILD < 1) return;
+  // Do not attempt online update checks from the bundled, offline Android copy.
+  if (location.hostname === 'appassets.androidplatform.net' || !/^https?:$/.test(location.protocol)) return;
+  let checking = false, lastCheck = 0, pendingVersion = 0;
+  const isHome = () => !/^#chapter[36]$/.test(location.hash);
+  function applyPending(){
+    if (document.hidden || !isHome() || pendingVersion <= BUILD) return;
+    const dest = new URL('index.html', location.href);
+    // A versioned URL bypasses the cached HTML; retain other parameters.
+    const current = new URL(location.href);
+    current.searchParams.forEach((value,key) => { if (key !== 'v') dest.searchParams.append(key,value); });
+    dest.searchParams.set('v', String(pendingVersion));
+    if (current.searchParams.get('v') === String(pendingVersion)) return; // prevent reload loops during deploy
+    location.replace(dest.href);
+  }
+  async function checkLatest(force){
+    if (checking || document.hidden || !isHome() || (!force && Date.now() - lastCheck < 15000)) return;
+    checking = true;lastCheck = Date.now();
+    try {
+      const versionURL = new URL('version.json', location.href);
+      versionURL.searchParams.set('_', String(Date.now()));
+      const response = await fetch(versionURL.href, {cache:'no-store', credentials:'same-origin'});
+      if (!response.ok) return;
+      const metadata = await response.json();
+      const latest = Number(metadata.version);
+      if (Number.isSafeInteger(latest) && latest > BUILD) {
+        pendingVersion = Math.max(pendingVersion, latest);applyPending();
+      }
+    } catch (_) { /* If offline or temporarily unavailable, continue using the current version. */ }
+    finally { checking = false; }
+  }
+  checkLatest(true);
+  addEventListener('pageshow', () => checkLatest(false));
+  addEventListener('online', () => checkLatest(true));
+  addEventListener('hashchange', () => { if (isHome()) { applyPending();checkLatest(false); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { applyPending();checkLatest(false); } });
+  document.getElementById('homeLink').addEventListener('click', () => { applyPending();checkLatest(false); });
+})();
+</script>
 </body></html>
